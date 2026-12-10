@@ -1,0 +1,30 @@
+# Veriler: ASLA GitHub'a gitmez, sunucuda da ezilmez
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+photos/
+yedekler/
+backups/
+
+# Yedek / eski sürüm dosyaları
+*.yedek*
+*yedek*
+*.bak
+
+# Kişisel / geçici dosyalar
+prompt.txt
+*.png
+*.jpg
+*.jpeg
+*.zip
+*.xlsx
+
+# Python & sistem
+__pycache__/
+*.pyc
+.env
+.DS_Store
+Thumbs.db
+desktop.ini
+!deploy/yedekle.sh

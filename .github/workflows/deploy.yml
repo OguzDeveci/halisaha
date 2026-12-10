@@ -1,0 +1,44 @@
+name: Sunucuya deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}   # Actions sekmesinden elle de çalıştırılabilir
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python sözdizimi kontrolü
+        run: python3 -m py_compile server.py
+
+      - name: SSH anahtarını hazırla
+        env:
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          HOST: ${{ secrets.SERVER_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+
+      - name: Dosyaları gönder ve servisi yeniden başlat
+        env:
+          HOST: ${{ secrets.SERVER_HOST }}
+        run: |
+          # Yalnızca kod gider. Veritabanı ve fotoğraflar /var/lib/halisaha'da durur, dokunulmaz.
+          rsync -az --delete \
+            --exclude '.git/' --exclude '.github/' --exclude '__pycache__/' \
+            ./ deploy@"$HOST":/opt/halisaha/
+          ssh deploy@"$HOST" 'sudo /usr/bin/systemctl restart halisaha && sleep 2 && systemctl is-active halisaha'
+
+      - name: Sitenin açıldığını kontrol et
+        env:
+          HOST: ${{ secrets.SERVER_HOST }}
+        run: ssh deploy@"$HOST" 'curl -fsS -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:8000/'

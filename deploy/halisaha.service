@@ -1,0 +1,24 @@
+[Unit]
+Description=Hali Saha Istatistik
+After=network.target
+
+[Service]
+User=halisaha
+Group=halisaha
+WorkingDirectory=/opt/halisaha
+Environment=HOST=127.0.0.1
+Environment=PORT=8000
+Environment=DATA_DIR=/var/lib/halisaha
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/halisaha/server.py --no-browser
+Restart=always
+RestartSec=3
+# Güvenlik: kod salt okunur, yalnızca veri klasörüne yazabilir
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/halisaha
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
