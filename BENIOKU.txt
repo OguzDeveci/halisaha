@@ -32,4 +32,4 @@ Port degistirmek icin: set PORT=8080 ve sonra python server.py
 FOTOGRAFLAR
 Admin > Oyuncular > Duzenle > "Fotograf ekle". Fotograf ortadan kare kirpilip
 kucultulur ve bu klasordeki photos\ klasorune <oyuncu-id>.jpg olarak kaydedilir.
-Yedek alirken halisaha.db ile birlikte photos klasorunu de kopyala.
+Yedek alirken halisaha.db ile birlikte photos klasorunu de kopyalas.
