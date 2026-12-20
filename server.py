@@ -78,6 +78,31 @@ def save_match(c, mid, d):
     )
 
 
+def delete_player(c, pid):
+    """Oyuncuyu, maç performanslarını, kadro/aylık liste kayıtlarını ve fotoğrafını siler. Maç skorları korunur."""
+    c.execute("DELETE FROM performances WHERE player_id=?", (pid,))
+    for key in ("nextMatch", "monthly"):
+        row = c.execute("SELECT value FROM config WHERE key=?", (key,)).fetchone()
+        if not row:
+            continue
+        d = json.loads(row["value"])
+        if key == "nextMatch":
+            for team in ("yellow", "red"):
+                for slot in d.get(team) or []:
+                    if slot.get("playerId") == pid:
+                        slot["playerId"] = ""
+        else:
+            for lst in ("aylik", "havuz"):
+                if isinstance(d.get(lst), list):
+                    d[lst] = [x for x in d[lst] if x != pid]
+        c.execute("UPDATE config SET value=? WHERE key=?", (json.dumps(d, ensure_ascii=False), key))
+    c.execute("DELETE FROM players WHERE id=?", (pid,))
+    if re.fullmatch(r"[A-Za-z0-9_-]+", pid):
+        fp = os.path.join(PHOTO_DIR, pid + ".jpg")
+        if os.path.exists(fp):
+            os.remove(fp)
+
+
 def init_db():
     with conn() as c:
         c.executescript(SCHEMA)
@@ -218,7 +243,7 @@ class H(BaseHTTPRequestHandler):
             with LOCK, conn() as c:
                 if coll == "players":
                     if method == "DELETE":
-                        c.execute("DELETE FROM players WHERE id=?", (key,))
+                        delete_player(c, key)
                     else:
                         c.execute("INSERT INTO players(id,first_name,last_name,preferred_position) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET first_name=excluded.first_name, "
                                   "last_name=excluded.last_name, preferred_position=excluded.preferred_position",
