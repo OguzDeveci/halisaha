@@ -108,7 +108,7 @@ def state():
                     "winnerTeam": r["winner_team"], "createdAt": r["created_at"], "perfs": perfs.get(r["id"], [])}
                    for r in c.execute("SELECT * FROM matches")]
         cfg = {r["key"]: json.loads(r["value"]) for r in c.execute("SELECT * FROM config WHERE key != 'auth'")}
-    return {"players": players, "matches": matches, "next": cfg.get("nextMatch"), "schedule": cfg.get("schedule")}
+    return {"players": players, "matches": matches, "next": cfg.get("nextMatch"), "schedule": cfg.get("schedule"), "monthly": cfg.get("monthly")}
 
 
 def export_csv():
@@ -229,7 +229,7 @@ class H(BaseHTTPRequestHandler):
                     else:
                         save_match(c, key, d)
                 else:
-                    if key not in ("nextMatch", "schedule"):
+                    if key not in ("nextMatch", "schedule", "monthly"):
                         return self.send(404, {"error": "Bulunamadı"})
                     if method == "DELETE":
                         c.execute("DELETE FROM config WHERE key=?", (key,))
