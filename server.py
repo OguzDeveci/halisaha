@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS performances (
   saves INTEGER NOT NULL DEFAULT 0 CHECK (saves >= 0),
   conceded INTEGER NOT NULL DEFAULT 0 CHECK (conceded >= 0),
   motm INTEGER NOT NULL DEFAULT 0 CHECK (motm IN (0,1)),
+  own_goals INTEGER NOT NULL DEFAULT 0 CHECK (own_goals >= 0),  -- kendi kalesine; rakibin skoruna yazılır
   UNIQUE (match_id, player_id)
 );
 CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -72,9 +73,10 @@ def save_match(c, mid, d):
         (mid, d["date"], int(d["yellowScore"]), int(d["redScore"]), d["winnerTeam"], d.get("createdAt")),
     )
     c.executemany(
-        "INSERT INTO performances(match_id,player_id,team,position,goals,assists,saves,conceded,motm) VALUES(?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO performances(match_id,player_id,team,position,goals,assists,saves,conceded,motm,own_goals) VALUES(?,?,?,?,?,?,?,?,?,?)",
         [(mid, p["playerId"], p["team"], p["position"], int(p.get("goals", 0)), int(p.get("assists", 0)),
-          int(p.get("saves", 0)), int(p.get("conceded", 0)), 1 if p.get("motm") else 0) for p in perfs],
+          int(p.get("saves", 0)), int(p.get("conceded", 0)), 1 if p.get("motm") else 0,
+          int(p.get("ownGoals", 0))) for p in perfs],
     )
 
 
@@ -108,6 +110,8 @@ def init_db():
         c.executescript(SCHEMA)
         if "photo" not in [r[1] for r in c.execute("PRAGMA table_info(players)")]:
             c.execute("ALTER TABLE players ADD COLUMN photo TEXT")  # fotoğraf sürümü (dosya: photos/<id>.jpg)
+        if "own_goals" not in [r[1] for r in c.execute("PRAGMA table_info(performances)")]:
+            c.execute("ALTER TABLE performances ADD COLUMN own_goals INTEGER NOT NULL DEFAULT 0 CHECK (own_goals >= 0)")
         empty = c.execute("SELECT COUNT(*) FROM players").fetchone()[0] == 0
         if empty and os.path.exists(SEED_PATH):
             with open(SEED_PATH, encoding="utf-8") as f:
@@ -128,7 +132,8 @@ def state():
         for r in c.execute("SELECT * FROM performances ORDER BY id"):
             perfs.setdefault(r["match_id"], []).append({
                 "playerId": r["player_id"], "team": r["team"], "position": r["position"], "goals": r["goals"],
-                "assists": r["assists"], "saves": r["saves"], "conceded": r["conceded"], "motm": bool(r["motm"])})
+                "assists": r["assists"], "saves": r["saves"], "conceded": r["conceded"], "motm": bool(r["motm"]),
+                "ownGoals": r["own_goals"]})
         matches = [{"id": r["id"], "date": r["date"], "yellowScore": r["yellow_score"], "redScore": r["red_score"],
                     "winnerTeam": r["winner_team"], "createdAt": r["created_at"], "perfs": perfs.get(r["id"], [])}
                    for r in c.execute("SELECT * FROM matches")]
@@ -137,18 +142,18 @@ def state():
 
 
 def export_csv():
-    """Tüm performansları 12 kolonlu Excel formatında (CSV, ; ayraçlı) verir."""
+    """Tüm performansları Excel formatında (CSV, ; ayraçlı) verir."""
     out = io.StringIO()
     w = csv.writer(out, delimiter=";")
-    w.writerow(["Tarih", "GORA Skor", "ZORO Skor", "Ad", "Soyad", "Takım", "Mevki", "Gol", "Asist", "Kurtarış", "Yediği Gol", "Maçın Adamı"])
+    w.writerow(["Tarih", "GORA Skor", "ZORO Skor", "Ad", "Soyad", "Takım", "Mevki", "Gol", "Asist", "Kurtarış", "Yediği Gol", "Maçın Adamı", "K.K. Gol"])
     with conn() as c:
         for r in c.execute(
             "SELECT m.date, m.yellow_score, m.red_score, p.first_name, p.last_name, f.team, f.position, f.goals, f.assists, "
-            "f.saves, f.conceded, f.motm FROM performances f JOIN matches m ON m.id=f.match_id JOIN players p ON p.id=f.player_id "
+            "f.saves, f.conceded, f.motm, f.own_goals FROM performances f JOIN matches m ON m.id=f.match_id JOIN players p ON p.id=f.player_id "
             "ORDER BY m.date, f.team DESC, f.id"):
             y, mo, d = r[0].split("-")
             w.writerow([f"{d}.{mo}.{y}", r[1], r[2], r[3], r[4], "GORA" if r[5] == "yellow" else "ZORO", r[6], r[7], r[8], r[9], r[10],
-                        "Evet" if r[11] else "Hayır"])
+                        "Evet" if r[11] else "Hayır", r[12]])
     return ("﻿" + out.getvalue()).encode("utf-8")
 
 
