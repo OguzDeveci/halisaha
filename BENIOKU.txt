@@ -13,17 +13,18 @@ Kullanici adi: admin   Sifre: halısaha2026  (Admin > Sifre sekmesinden degistir
 
 MAC GIRISI
 Admin > Mac Gir: tarihi sec, "Gelecek mac kadrosundan doldur" ya da "Oyuncu Ekle"
-ile oyunculari ekle, her oyuncuya tiklayip Gol / Asist / (kaleciyse) Kurtaris /
-Yedigi Gol / Macin Adami gir. Skor gollerden otomatik hesaplanir. "Maci Kaydet".
+ile oyunculari ekle, her oyuncuya tiklayip Gol / Asist / K.K. Gol / (kaleciyse) Kurtaris /
+Yedigi Gol / Macin Adami gir. Skor gollerden otomatik hesaplanir;
+K.K. (kendi kalesine) gol rakip takimin skoruna eklenir. "Maci Kaydet".
 Girilmis bir maci Mac Gecmisi > Duzenle ile sonradan degistirebilirsin.
 
 VERILER
 - Tum veriler bu klasordeki halisaha.db (SQLite) dosyasindadir. Yedek icin bu
   dosyayi kopyalaman yeterli. DB Browser for SQLite ile de acilabilir.
 - Tablolar: players, matches, performances, config
-- Admin > "Kayitlari indir" tum performanslari eski 12 kolonlu Excel duzeninde
+- Admin > "Kayitlari indir" tum performanslari Excel duzeninde
   (Tarih, Sari Skor, Kirmizi Skor, Ad, Soyad, Takim, Mevki, Gol, Asist, Kurtaris,
-  Yedigi Gol, Macin Adami) CSV olarak indirir; Excel'de dogrudan acilir.
+  Yedigi Gol, Macin Adami, K.K. Gol) CSV olarak indirir; Excel'de dogrudan acilir.
 - Ilk acilista 3 ornek mac ve 14 ornek oyuncu yuklenir. Sifirdan baslamak icin
   uygulamayi kapat, halisaha.db ve seed.json dosyalarini sil, tekrar baslat.
 
